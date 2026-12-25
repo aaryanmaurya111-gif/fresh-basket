@@ -12,16 +12,17 @@
   let activeCategory = 'All';
   let searchText = '';
 
-  const sampleProducts = [
-    {id:'sample1',name:'टमाटर',price:30,stock:10,unit:'kg',category:'Daily',emoji:'🍅'},
-    {id:'sample2',name:'आलू',price:25,stock:10,unit:'kg',category:'Daily',emoji:'🥔'},
-    {id:'sample3',name:'प्याज़',price:35,stock:10,unit:'kg',category:'Daily',emoji:'🧅'},
-    {id:'sample4',name:'गाजर',price:40,stock:10,unit:'kg',category:'Seasonal',emoji:'🥕'},
-    {id:'sample5',name:'पालक',price:20,stock:10,unit:'बंडल',category:'Leafy',emoji:'🥬'},
-    {id:'sample6',name:'फूलगोभी',price:35,stock:10,unit:'पीस',category:'Seasonal',emoji:'🥦'}
+  const samples = [
+    {id:'demo1',name:'टमाटर',price:30,stock:10,unit:'kg',category:'Daily',emoji:'🍅'},
+    {id:'demo2',name:'आलू',price:25,stock:10,unit:'kg',category:'Daily',emoji:'🥔'},
+    {id:'demo3',name:'प्याज़',price:35,stock:10,unit:'kg',category:'Daily',emoji:'🧅'},
+    {id:'demo4',name:'गाजर',price:40,stock:10,unit:'kg',category:'Seasonal',emoji:'🥕'},
+    {id:'demo5',name:'पालक',price:20,stock:10,unit:'बंडल',category:'Leafy',emoji:'🥬'},
+    {id:'demo6',name:'फूलगोभी',price:35,stock:10,unit:'पीस',category:'Seasonal',emoji:'🥦'}
   ];
 
-  const money = n => '₹' + Number(n || 0).toFixed(2).replace(/\.00$/, '');
+  const money = n =>
+    '₹' + Number(n || 0).toFixed(2).replace(/\.00$/, '');
 
   function toast(message) {
     const el = $('toast');
@@ -34,7 +35,11 @@
 
   function esc(value) {
     return String(value ?? '').replace(/[&<>"']/g, c => ({
-      '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+      '&':'&amp;',
+      '<':'&lt;',
+      '>':'&gt;',
+      '"':'&quot;',
+      "'":'&#39;'
     }[c]));
   }
 
@@ -45,26 +50,22 @@
       return;
     }
 
-    try {
-      supabase = window.supabase.createClient(
-        cfg.supabaseUrl,
-        cfg.supabaseAnonKey
-      );
-    } catch (error) {
-      console.error(error);
-    }
+    supabase = window.supabase.createClient(
+      cfg.supabaseUrl,
+      cfg.supabaseAnonKey
+    );
   }
 
   async function loadProducts() {
     $('loadStatus').textContent = 'सब्ज़ियाँ लोड हो रही हैं…';
 
     if (!supabase) {
-      useDemoProducts('Supabase कनेक्शन उपलब्ध नहीं है।');
+      useDemo('Supabase कनेक्शन नहीं मिला।');
       return;
     }
 
     try {
-      const { data, error } = await supabase
+      const {data, error} = await supabase
         .from('products')
         .select('id,name,price,stock,is_active')
         .eq('is_active', true)
@@ -73,12 +74,13 @@
       if (error) throw error;
 
       if (!Array.isArray(data) || data.length === 0) {
-        useDemoProducts('Supabase में अभी कोई सक्रिय सब्ज़ी नहीं मिली।');
+        useDemo('Supabase में सक्रिय प्रोडक्ट नहीं मिले।');
         return;
       }
 
       products = data.map(p => ({
-        ...p,
+        id: p.id,
+        name: p.name,
         price: Number(p.price),
         stock: Number(p.stock),
         unit: 'kg',
@@ -87,38 +89,37 @@
       }));
 
       usingSamples = false;
-      $('loadStatus').textContent = 'सब्ज़ियाँ Supabase से लोड हुईं।';
+      $('loadStatus').textContent =
+        'सब्ज़ियाँ Supabase से सफलतापूर्वक लोड हुईं।';
+
       renderProducts();
 
     } catch (error) {
       console.error('Product loading error:', error);
-      useDemoProducts('डेटा लोड नहीं हुआ: ' + error.message);
+      useDemo('Supabase Error: ' + error.message);
     }
   }
 
-  function useDemoProducts(message) {
-    products = sampleProducts;
+  function useDemo(message) {
+    products = samples;
     usingSamples = true;
-    $('loadStatus').textContent = message + ' डेमो सूची दिखाई जा रही है।';
+    $('loadStatus').textContent =
+      message + ' अभी डेमो सूची दिखाई जा रही है।';
     renderProducts();
   }
 
-  function filteredProducts() {
-    return products.filter(p =>
-      (activeCategory === 'All' || p.category === activeCategory) &&
-      (String(p.name).toLowerCase().includes(searchText))
-    );
-  }
-
   function renderProducts() {
-    const list = filteredProducts();
+    const list = products.filter(p =>
+      (activeCategory === 'All' || p.category === activeCategory) &&
+      p.name.toLowerCase().includes(searchText)
+    );
 
     $('productGrid').innerHTML = list.length
       ? list.map(p => `
         <article class="product-card">
           <div class="product-visual">
-            <small>${esc(p.category || 'DAILY')}</small>
-            ${esc(p.emoji || '🥬')}
+            <small>${esc(p.category)}</small>
+            ${esc(p.emoji)}
           </div>
           <div class="product-info">
             <h3>${esc(p.name)}</h3>
@@ -126,7 +127,7 @@
             <div class="product-bottom">
               <div class="price">
                 ${money(p.price)}
-                <small>/ ${esc(p.unit || 'kg')}</small>
+                <small>/ ${esc(p.unit)}</small>
               </div>
               <button class="add-button"
                 data-add="${esc(p.id)}"
@@ -137,44 +138,46 @@
           </div>
         </article>
       `).join('')
-      : '<p class="empty">इस खोज में कोई सब्ज़ी नहीं मिली।</p>';
+      : '<p class="empty">कोई सब्ज़ी नहीं मिली।</p>';
 
     $('productGrid').querySelectorAll('[data-add]').forEach(btn => {
-      btn.addEventListener('click', () => addToCart(btn.dataset.add));
+      btn.onclick = () => addToCart(btn.dataset.add);
     });
   }
 
   function addToCart(id) {
     const p = products.find(x => String(x.id) === String(id));
-    if (!p) return;
+    if (!p || usingSamples) {
+      if (usingSamples) toast('यह डेमो प्रोडक्ट है, असली ऑर्डर नहीं होगा।');
+      return;
+    }
 
-    const found = cart.find(x => String(x.id) === String(id));
+    const item = cart.find(x => String(x.id) === String(id));
 
-    if (found) {
-      if (found.qty >= p.stock) {
-        toast('उपलब्ध स्टॉक से ज्यादा नहीं जोड़ सकते।');
+    if (item) {
+      if (item.qty >= p.stock) {
+        toast('स्टॉक उपलब्ध नहीं है।');
         return;
       }
-      found.qty++;
+      item.qty++;
     } else {
       cart.push({...p, qty:1});
     }
 
     renderCart();
-    toast(p.name + ' बास्केट में जुड़ गया।');
+    toast(p.name + ' Cart में जुड़ गया।');
   }
 
   function changeQty(id, delta) {
     const item = cart.find(x => String(x.id) === String(id));
     if (!item) return;
 
-    const product = products.find(x => String(x.id) === String(id));
     const next = item.qty + delta;
 
-    if (next > 0 && next <= product.stock) {
-      item.qty = next;
-    } else if (next <= 0) {
+    if (next <= 0) {
       cart = cart.filter(x => String(x.id) !== String(id));
+    } else if (next <= item.stock) {
+      item.qty = next;
     } else {
       toast('उपलब्ध स्टॉक से ज्यादा नहीं जोड़ सकते।');
     }
@@ -193,10 +196,10 @@
     $('cartItems').innerHTML = cart.length
       ? cart.map(x => `
         <div class="cart-row">
-          <div class="cart-emoji">${esc(x.emoji || '🥬')}</div>
+          <div class="cart-emoji">${esc(x.emoji)}</div>
           <div>
             <b>${esc(x.name)}</b>
-            <small>${money(x.price)} / ${esc(x.unit || 'kg')}</small>
+            <small>${money(x.price)} / ${esc(x.unit)}</small>
           </div>
           <div class="qty">
             <button data-qty="${esc(x.id)}" data-delta="-1">−</button>
@@ -208,9 +211,8 @@
       : '<p class="empty">आपकी बास्केट अभी खाली है।</p>';
 
     $('cartItems').querySelectorAll('[data-qty]').forEach(btn => {
-      btn.addEventListener('click', () =>
-        changeQty(btn.dataset.qty, Number(btn.dataset.delta))
-      );
+      btn.onclick = () =>
+        changeQty(btn.dataset.qty, Number(btn.dataset.delta));
     });
   }
 
@@ -228,10 +230,10 @@
     $('closeCart').onclick = () => showCart(false);
     $('scrim').onclick = () => showCart(false);
 
-    $('searchInput').addEventListener('input', e => {
+    $('searchInput').oninput = e => {
       searchText = e.target.value.trim().toLowerCase();
       renderProducts();
-    });
+    };
 
     $('filters').querySelectorAll('[data-category]').forEach(btn => {
       btn.onclick = () => {
@@ -248,7 +250,8 @@
       showModal('checkoutModal', true);
     };
 
-    $('openReturn').onclick = () => showModal('returnModal', true);
+    $('openReturn').onclick = () =>
+      showModal('returnModal', true);
 
     document.querySelectorAll('[data-close]').forEach(btn => {
       btn.onclick = () => showModal(btn.dataset.close, false);
@@ -267,10 +270,11 @@
 
   async function submitOrder(e) {
     e.preventDefault();
+
     if (!cart.length) return;
 
     if (usingSamples) {
-      toast('असली ऑर्डर के लिए Supabase में प्रोडक्ट लोड होना जरूरी है।');
+      toast('असली ऑर्डर के लिए Supabase प्रोडक्ट लोड होना जरूरी है।');
       return;
     }
 
@@ -279,33 +283,36 @@
       return;
     }
 
-    const f = new FormData(e.currentTarget);
+    const form = new FormData(e.currentTarget);
 
-    if (f.get('payment') !== 'cod') {
-      toast('Online UPI भुगतान अभी सेटअप नहीं है। फिलहाल COD चुनें।');
+    if (form.get('payment') !== 'cod') {
+      toast('Online भुगतान अभी पूरी तरह सेटअप नहीं है। COD चुनें।');
       return;
     }
 
     const payload = {
-      customer_name: String(f.get('name') || '').trim(),
-      phone: String(f.get('phone') || '').trim(),
-      village: String(f.get('village') || '').trim(),
-      full_address: String(f.get('address') || '').trim(),
+      customer_name: String(form.get('name') || '').trim(),
+      phone: String(form.get('phone') || '').trim(),
+      village: String(form.get('village') || '').trim(),
+      full_address: String(form.get('address') || '').trim(),
       notes: '',
-      items: cart.map(x => ({
-        product_id: x.id,
-        quantity: x.qty
+      items: cart.map(item => ({
+        product_id: item.id,
+        quantity: item.qty
       }))
     };
 
-    const btn = e.currentTarget.querySelector('button[type="submit"]');
+    const btn = e.currentTarget.querySelector(
+      'button[type="submit"]'
+    );
+
     btn.disabled = true;
     btn.textContent = 'भेजा जा रहा है…';
 
     try {
-      const { data, error } = await supabase.rpc(
+      const {data, error} = await supabase.rpc(
         'place_cod_order',
-        { p_order: payload }
+        {p_order: payload}
       );
 
       if (error) throw error;
@@ -317,14 +324,15 @@
       e.currentTarget.reset();
       showModal('checkoutModal', false);
 
-      toast('ऑर्डर रिक्वेस्ट भेज दी गई।');
       alert(
-        'आपकी ऑर्डर रिक्वेस्ट भेज दी गई।\nOrder ID: ' + orderId
+        'ऑर्डर रिक्वेस्ट भेज दी गई।\nOrder ID: ' + orderId
       );
+
+      toast('ऑर्डर रिक्वेस्ट भेज दी गई।');
 
     } catch (error) {
       console.error('Order error:', error);
-      toast('ऑर्डर नहीं भेजा गया: ' + (error.message || 'Supabase error'));
+      toast('ऑर्डर नहीं भेजा गया: ' + error.message);
     } finally {
       btn.disabled = false;
       btn.textContent = 'ऑर्डर भेजें';
@@ -339,19 +347,21 @@
       return;
     }
 
-    const f = new FormData(e.currentTarget);
-    const btn = e.currentTarget.querySelector('button[type="submit"]');
+    const form = new FormData(e.currentTarget);
+    const btn = e.currentTarget.querySelector(
+      'button[type="submit"]'
+    );
 
     btn.disabled = true;
     btn.textContent = 'भेजा जा रहा है…';
 
     try {
-      const { error } = await supabase.rpc(
+      const {error} = await supabase.rpc(
         'submit_return_request',
         {
-          p_order_id: String(f.get('orderId') || '').trim(),
-          p_phone: String(f.get('phone') || '').trim(),
-          p_reason: String(f.get('reason') || '').trim(),
+          p_order_id: String(form.get('orderId') || '').trim(),
+          p_phone: String(form.get('phone') || '').trim(),
+          p_reason: String(form.get('reason') || '').trim(),
           p_details: ''
         }
       );
@@ -364,7 +374,7 @@
 
     } catch (error) {
       console.error('Return error:', error);
-      toast('रिक्वेस्ट नहीं भेजी गई: ' + error.message);
+      toast('रिटर्न रिक्वेस्ट नहीं भेजी गई: ' + error.message);
     } finally {
       btn.disabled = false;
       btn.textContent = 'रिक्वेस्ट भेजें';
@@ -375,4 +385,5 @@
   bindUI();
   renderCart();
   loadProducts();
+
 })();
