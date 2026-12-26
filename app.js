@@ -291,6 +291,18 @@
 
     $('checkoutForm').onsubmit = submitOrder;
     $('returnForm').onsubmit = submitReturn;
+    $('openTrack').onclick = () => {
+      $('trackResult').textContent = '';
+      showModal('trackModal', true);
+    };
+    $('openAuth').onclick = () => {
+      $('authStatus').textContent = '';
+      showModal('authModal', true);
+    };
+    $('trackForm').onsubmit = trackOrder;
+    $('authForm').onsubmit = e => handleEmailAuth(e, 'signin');
+    $('emailSignup').onclick = () => handleEmailAuth({preventDefault(){}, currentTarget:$('authForm')}, 'signup');
+    $('googleSignup').onclick = googleAuth;
   }
 
   function showOrderSuccess(orderId) {
@@ -367,6 +379,110 @@
     overlay.appendChild(panel);
     document.body.appendChild(overlay);
     close.focus();
+  }
+
+
+  function safeText(value) {
+    if (value === null || value === undefined || value === '') return '—';
+    if (typeof value === 'object') return JSON.stringify(value);
+    return String(value);
+  }
+
+  function showTrackResult(data) {
+    const root = $('trackResult');
+    root.innerHTML = '';
+    if (!data || (Array.isArray(data) && data.length === 0)) {
+      root.textContent = 'इस Order ID और मोबाइल नंबर से ऑर्डर नहीं मिला। कृपया दोनों जाँचें।';
+      return;
+    }
+    let record = Array.isArray(data) ? data[0] : data;
+    if (record && record.order && typeof record.order === 'object') record = record.order;
+    if (typeof record === 'string') {
+      try { record = JSON.parse(record); } catch (_) { root.textContent = record; return; }
+    }
+    const card = document.createElement('div');
+    card.className = 'track-card';
+    const fields = [
+      ['ऑर्डर की स्थिति', record.status || record.order_status],
+      ['कुल राशि', record.total_amount != null ? money(record.total_amount) : record.total != null ? money(record.total) : null],
+      ['पेमेंट का तरीका', record.payment_method],
+      ['ऑर्डर की तारीख', record.created_at ? new Date(record.created_at).toLocaleString('hi-IN') : null]
+    ];
+    fields.forEach(([label, value]) => {
+      const p = document.createElement('p');
+      const b = document.createElement('b');
+      b.textContent = label + ': ';
+      p.append(b, document.createTextNode(safeText(value)));
+      card.appendChild(p);
+    });
+    if (Array.isArray(record.items) && record.items.length) {
+      const title = document.createElement('b');
+      title.textContent = 'ऑर्डर की चीज़ें';
+      card.appendChild(title);
+      record.items.forEach(item => {
+        const p = document.createElement('p');
+        p.textContent = `${safeText(item.product_name || item.name || item.product_id)} × ${safeText(item.quantity)} — ${item.price != null ? money(item.price) : ''}`;
+        card.appendChild(p);
+      });
+    }
+    root.appendChild(card);
+  }
+
+  async function trackOrder(e) {
+    e.preventDefault();
+    const form = new FormData(e.currentTarget);
+    const orderId = String(form.get('orderId') || '').trim();
+    const phone = String(form.get('phone') || '').trim();
+    const root = $('trackResult');
+    root.textContent = 'ऑर्डर खोजा जा रहा है…';
+    if (!supabase) { root.textContent = 'Supabase कनेक्शन उपलब्ध नहीं है।'; return; }
+    try {
+      const {data, error} = await supabase.rpc('track_my_order', {
+        p_order_id: orderId,
+        p_phone: phone
+      });
+      if (error) throw error;
+      showTrackResult(data);
+    } catch (error) {
+      console.error('Tracking error:', error);
+      root.textContent = 'ट्रैकिंग नहीं हो पाई। Order ID और मोबाइल नंबर जाँचें; अगर समस्या रहे तो स्टोर से संपर्क करें।';
+    }
+  }
+
+  async function handleEmailAuth(e, mode) {
+    e.preventDefault();
+    const formData = new FormData(e.currentTarget);
+    const email = String(formData.get('email') || '').trim();
+    const password = String(formData.get('password') || '');
+    const status = $('authStatus');
+    status.textContent = 'कृपया प्रतीक्षा करें…';
+    if (!supabase) { status.textContent = 'Supabase कनेक्शन उपलब्ध नहीं है।'; return; }
+    try {
+      const result = mode === 'signup'
+        ? await supabase.auth.signUp({email, password, options:{emailRedirectTo:window.location.origin + window.location.pathname}})
+        : await supabase.auth.signInWithPassword({email, password});
+      if (result.error) throw result.error;
+      status.textContent = mode === 'signup'
+        ? 'Sign up अनुरोध सफल। यदि ईमेल confirmation चालू है, तो inbox में आए लिंक से पुष्टि करें।'
+        : 'Login सफल।';
+    } catch (error) {
+      status.textContent = 'Login / Sign up नहीं हुआ: ' + error.message;
+    }
+  }
+
+  async function googleAuth() {
+    const status = $('authStatus');
+    if (!supabase) { status.textContent = 'Supabase कनेक्शन उपलब्ध नहीं है।'; return; }
+    status.textContent = 'Google पर भेजा जा रहा है…';
+    try {
+      const {error} = await supabase.auth.signInWithOAuth({
+        provider:'google',
+        options:{redirectTo:window.location.origin + window.location.pathname}
+      });
+      if (error) throw error;
+    } catch (error) {
+      status.textContent = 'Google Login सेटअप पूरा नहीं है: ' + error.message;
+    }
   }
 
   async function submitOrder(e) {

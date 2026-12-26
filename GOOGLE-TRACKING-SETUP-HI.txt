@@ -1,0 +1,17 @@
+FRESH BASKET - TRACK ORDER + GOOGLE LOGIN
+
+1) GitHub repository ke root me ZIP extract karke index.html, app.js, styles.css aur config.js upload/replace karein. config.js me maujooda Supabase URL aur publishable key ko na badlein.
+2) Supabase Dashboard > Authentication > URL Configuration:
+   Site URL: https://aaryanmaurya111-gif.github.io/fresh-basket/
+   Redirect URLs me ye bhi add karein:
+   https://aaryanmaurya111-gif.github.io/fresh-basket/
+3) Email/password signup Supabase Authentication > Providers > Email me enable hona chahiye.
+4) Google login ke liye Supabase Authentication > Providers > Google enable karein. Google Cloud Console me OAuth Web client banakar Client ID/Secret Supabase ke Google provider form me guardian ki madad se add karein. Supabase jo Callback URL dikhaye, use Google Cloud ke Authorized redirect URIs me bilkul waise hi add karein.
+5) Supabase project ke SQL Editor me track_my_order(p_order_id uuid, p_phone text) function pehle se maujood hona chahiye. Website wahi RPC call karti hai.
+6) GitHub Pages publish hone ke baad mobile par page refresh karein. Pehle COD test order karein, phir Order ID + us order ka phone number daal kar Track Order test karein.
+
+Security:
+- Kabhi bhi service_role/secret key browser config.js me na rakhein.
+- Google Client Secret ko website files me kabhi na daalein; sirf Supabase Dashboard me.
+- Real customer data ke bajay pehle guardian ki madad se test karein.
+- Track function ko order ID + phone verify karna chahiye aur sirf zaroori order status/total/items hi return karna chahiye. Street address ya unnecessary personal data return na kare.
