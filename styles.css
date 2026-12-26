@@ -11,3 +11,24 @@
 .google-button{width:100%;margin-top:12px;padding:13px;border:1px solid #d9e2d9;border-radius:9px;background:#fff;color:#243b2e;font-weight:700;cursor:pointer}
 @media(max-width:800px){.topbar nav{gap:6px;flex-wrap:wrap;justify-content:flex-end}.nav-action{font-size:10px;padding:7px 8px}.topbar nav a{display:none}}
 @media(max-width:430px){.auth-actions{grid-template-columns:1fr}}
+@media(max-width:370px){
+.topbar{
+height:auto;
+min-height:68px;
+flex-wrap:wrap;
+padding-top:8px;
+}
+.topbar nav{
+display:flex;
+width:100%;
+order:3;
+justify-content:center;
+gap:8px;
+padding:0 0 8px;
+}
+.topbar nav a{display:none}
+.nav-action{
+font-size:10px;
+padding:7px 10px;
+}
+}
