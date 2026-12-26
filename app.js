@@ -43,6 +43,31 @@
     }[c]));
   }
 
+  function getEmoji(name) {
+    const n = String(name || '').toLowerCase();
+
+    if (n.includes('टमाटर') || n.includes('tomato')) return '🍅';
+    if (n.includes('आलू') || n.includes('potato')) return '🥔';
+    if (n.includes('प्याज़') || n.includes('प्याज') || n.includes('onion')) return '🧅';
+    if (n.includes('गाजर') || n.includes('carrot')) return '🥕';
+    if (n.includes('पालक') || n.includes('spinach')) return '🥬';
+    if (n.includes('फूलगोभी') || n.includes('cauliflower')) return '🥦';
+    if (n.includes('मटर') || n.includes('pea')) return '🫛';
+    if (n.includes('खीरा') || n.includes('cucumber')) return '🥒';
+    if (n.includes('बैंगन') || n.includes('brinjal') || n.includes('eggplant')) return '🍆';
+    if (n.includes('लौकी') || n.includes('bottle gourd')) return '🥒';
+    if (n.includes('मिर्च') || n.includes('chilli') || n.includes('chili')) return '🌶️';
+    if (n.includes('नींबू') || n.includes('lemon')) return '🍋';
+    if (n.includes('मूली') || n.includes('radish')) return '🥕';
+    if (n.includes('शिमला मिर्च') || n.includes('capsicum')) return '🫑';
+    if (n.includes('कद्दू') || n.includes('pumpkin')) return '🎃';
+    if (n.includes('लहसुन') || n.includes('garlic')) return '🧄';
+    if (n.includes('अदरक') || n.includes('ginger')) return '🫚';
+    if (n.includes('भिंडी') || n.includes('okra')) return '🥬';
+
+    return '🥗';
+  }
+
   function initSupabase() {
     if (!cfg.supabaseUrl || !cfg.supabaseAnonKey ||
         !window.supabase?.createClient) {
@@ -85,7 +110,7 @@
         stock: Number(p.stock),
         unit: 'kg',
         category: 'Daily',
-        emoji: '🥬'
+        emoji: getEmoji(p.name)
       }));
 
       usingSamples = false;
@@ -270,6 +295,7 @@
 
   async function submitOrder(e) {
     e.preventDefault();
+    const formEl = e.currentTarget;
 
     if (!cart.length) return;
 
@@ -283,7 +309,7 @@
       return;
     }
 
-    const form = new FormData(e.currentTarget);
+    const form = new FormData(formEl);
 
     if (form.get('payment') !== 'cod') {
       toast('Online भुगतान अभी पूरी तरह सेटअप नहीं है। COD चुनें।');
@@ -302,9 +328,7 @@
       }))
     };
 
-    const btn = e.currentTarget.querySelector(
-      'button[type="submit"]'
-    );
+    const btn = formEl.querySelector('button[type="submit"]');
 
     btn.disabled = true;
     btn.textContent = 'भेजा जा रहा है…';
@@ -321,7 +345,7 @@
 
       cart = [];
       renderCart();
-      e.currentTarget.reset();
+      formEl.reset();
       showModal('checkoutModal', false);
 
       alert(
@@ -341,16 +365,15 @@
 
   async function submitReturn(e) {
     e.preventDefault();
+    const formEl = e.currentTarget;
 
     if (!supabase) {
       toast('Supabase कनेक्शन उपलब्ध नहीं है।');
       return;
     }
 
-    const form = new FormData(e.currentTarget);
-    const btn = e.currentTarget.querySelector(
-      'button[type="submit"]'
-    );
+    const form = new FormData(formEl);
+    const btn = formEl.querySelector('button[type="submit"]');
 
     btn.disabled = true;
     btn.textContent = 'भेजा जा रहा है…';
@@ -368,7 +391,7 @@
 
       if (error) throw error;
 
-      e.currentTarget.reset();
+      formEl.reset();
       showModal('returnModal', false);
       toast('रिटर्न रिक्वेस्ट भेज दी गई।');
 
