@@ -293,6 +293,82 @@
     $('returnForm').onsubmit = submitReturn;
   }
 
+  function showOrderSuccess(orderId) {
+    const existing = $('orderSuccessOverlay');
+    if (existing) existing.remove();
+
+    const overlay = document.createElement('div');
+    overlay.id = 'orderSuccessOverlay';
+    overlay.style.cssText = 'position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.62);display:flex;align-items:center;justify-content:center;padding:18px;';
+
+    const panel = document.createElement('section');
+    panel.setAttribute('role', 'dialog');
+    panel.setAttribute('aria-modal', 'true');
+    panel.setAttribute('aria-labelledby', 'orderSuccessTitle');
+    panel.style.cssText = 'width:100%;max-width:420px;background:#fff;border-radius:18px;padding:24px;text-align:center;box-shadow:0 18px 55px rgba(0,0,0,.25);color:#183b2b;';
+
+    const heading = document.createElement('h2');
+    heading.id = 'orderSuccessTitle';
+    heading.textContent = 'ऑर्डर सफलतापूर्वक बुक हो गया!';
+    heading.style.cssText = 'font-size:21px;margin:0 0 16px;';
+
+    const label = document.createElement('p');
+    label.textContent = 'आपकी Order ID';
+    label.style.cssText = 'margin:0 0 8px;color:#53665b;';
+
+    const id = document.createElement('div');
+    id.textContent = orderId || 'Order ID अभी उपलब्ध नहीं हुई';
+    id.style.cssText = 'font-weight:700;font-size:18px;overflow-wrap:anywhere;background:#f0f7f1;padding:12px;border-radius:10px;margin-bottom:14px;user-select:all;';
+
+    const copy = document.createElement('button');
+    copy.type = 'button';
+    copy.textContent = '📋 Order ID कॉपी करें';
+    copy.disabled = !orderId;
+    if (!orderId) copy.textContent = 'Order ID उपलब्ध नहीं';
+    copy.style.cssText = 'width:100%;padding:13px;border:0;border-radius:10px;background:#16834b;color:#fff;font-weight:700;font-size:16px;cursor:pointer;';
+
+    const safe = document.createElement('p');
+    safe.textContent = 'कृपया अपनी Order ID सुरक्षित रखें। ऑर्डर ट्रैक करने और ऑर्डर से जुड़ी जानकारी पाने के लिए इसकी आवश्यकता होगी।';
+    safe.style.cssText = 'font-size:14px;line-height:1.55;color:#345342;margin:16px 0;';
+
+    const close = document.createElement('button');
+    close.type = 'button';
+    close.textContent = 'बंद करें';
+    close.style.cssText = 'margin-top:4px;padding:10px 22px;border:1px solid #cbd8ce;border-radius:9px;background:#fff;color:#244333;font-weight:600;cursor:pointer;';
+
+    copy.addEventListener('click', async () => {
+      try {
+        if (navigator.clipboard && window.isSecureContext) {
+          await navigator.clipboard.writeText(orderId);
+        } else {
+          const temp = document.createElement('textarea');
+          temp.value = orderId;
+          temp.setAttribute('readonly', '');
+          temp.style.cssText = 'position:fixed;left:-9999px;top:0;';
+          document.body.appendChild(temp);
+          temp.select();
+          const copied = document.execCommand('copy');
+          temp.remove();
+          if (!copied) throw new Error('Copy command failed');
+        }
+        copy.textContent = '✓ कॉपी हो गया';
+      } catch (error) {
+        copy.textContent = 'कॉपी नहीं हुआ — नीचे Order ID दबाकर कॉपी करें';
+        id.focus?.();
+      }
+    });
+
+    close.addEventListener('click', () => overlay.remove());
+    overlay.addEventListener('click', event => {
+      if (event.target === overlay) overlay.remove();
+    });
+
+    panel.append(heading, label, id, copy, safe, close);
+    overlay.appendChild(panel);
+    document.body.appendChild(overlay);
+    close.focus();
+  }
+
   async function submitOrder(e) {
     e.preventDefault();
     const formEl = e.currentTarget;
@@ -341,17 +417,14 @@
 
       if (error) throw error;
 
-      const orderId = data?.order_id || '';
+      const orderId = data?.order_id || data?.id || '';
 
       cart = [];
       renderCart();
       formEl.reset();
       showModal('checkoutModal', false);
 
-      alert(
-        'ऑर्डर रिक्वेस्ट भेज दी गई।\nOrder ID: ' + orderId
-      );
-
+      showOrderSuccess(orderId ? String(orderId) : '');
       toast('ऑर्डर रिक्वेस्ट भेज दी गई।');
 
     } catch (error) {
